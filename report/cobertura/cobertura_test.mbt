@@ -2,9 +2,9 @@
 async test "output emits a Cobertura report with line coverage" {
   @async.with_task_group(group => {
     let root = @fs.tmpdir(prefix="moon-cove-cobertura-")
-    group.add_defer(() => @fs.rmdir(root, recursive=true))
+    group.add_defer(() => @fs.remove(root, recursive=true))
     let source_file = @path.Path(root).join(Path("test.mbt")).to_string()
-    @fs.write_file(
+    @fs.write_binary(
       source_file,
       b"x\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\nx\n",
       create_mode=CreateOrTruncate,
@@ -29,7 +29,7 @@ async test "output emits a Cobertura report with line coverage" {
     }
     defer reader.close()
     inspect(
-      reader.read_all().text(),
+      @io.Utf8Reader(reader).read_all(),
       content=(
         #|<?xml version="1.0" ?>
         #|<coverage lines-valid="6" lines-covered="2" line-rate="0.333333">

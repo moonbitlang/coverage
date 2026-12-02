@@ -13,10 +13,11 @@ priv struct ResolvedSource {
 }
 
 ///|
+#derive(Eq)
 priv struct TopLevelRange {
   start_line : Int32
   end_line : Int32
-} derive(Eq)
+}
 
 ///|
 priv struct SimplifiedBlock {

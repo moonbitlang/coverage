@@ -5,7 +5,7 @@ priv suberror CommandError {
     program~ : String,
     exit_code~ : Int32,
     stdout~ : String,
-    stderr~ : String
+    stderr~ : String,
   )
 }
 
@@ -34,7 +34,7 @@ fn bounded_command_output(value : String) -> String {
         break
       }
       output.write_char(char)
-      count.val = count.val + 1
+      count.val += 1
     }
     output.write_string("\n...[truncated]")
     output.to_string()
@@ -50,7 +50,7 @@ priv struct CommandResult {
 
 ///|
 priv struct CommandRunner(
-  async (String, Array[String], Map[String, String]) -> CommandResult
+  async (String, Array[String], Map[String, String]) -> CommandResult,
 )
 
 ///|
@@ -67,12 +67,18 @@ async fn CommandRunner::run(
 ///|
 fn process_runner() -> CommandRunner {
   CommandRunner((program, args, extra_env) => {
-    let (exit_code, stdout, stderr) = @process.collect_output(
+    let result = @process.run(
       program,
       args,
       extra_env~,
+      stdout=Collect,
+      stderr=Collect,
     )
-    { exit_code, stdout: stdout.text(), stderr: stderr.text(), }
+    {
+      exit_code: result.exit_code,
+      stdout: result.stdout_text(),
+      stderr: result.stderr_text(),
+    }
   })
 }
 

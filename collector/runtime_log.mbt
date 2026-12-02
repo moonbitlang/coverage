@@ -1,9 +1,10 @@
 ///|
+#derive(Debug)
 priv suberror RuntimeLogError {
   UnterminatedBlock
   InvalidBlock
   InvalidCount
-} derive(Debug)
+}
 
 ///|
 impl Show for RuntimeLogError with fn output(self, logger) {
@@ -25,13 +26,14 @@ let coverage_end = "----- END MOONBIT COVERAGE -----"
 ///|
 fn json_count(value : Json) -> Int64 raise RuntimeLogError {
   guard value is Number(number, repr~) else { raise InvalidCount }
-  match repr {
-    Some(text) => @string.from_str(text) catch { _ => raise InvalidCount }
-    None => {
-      let count = number.to_int64()
-      guard count.to_double() == number else { raise InvalidCount }
-      count
+  if repr is Some(text) {
+    @string.from_str(text) catch {
+      _ => raise InvalidCount
     }
+  } else {
+    let count = number.to_int64()
+    guard count.to_double() == number else { raise InvalidCount }
+    count
   }
 }
 

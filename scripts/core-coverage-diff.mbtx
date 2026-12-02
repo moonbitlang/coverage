@@ -1,49 +1,54 @@
-///|
+----
 import {
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/async@0.22.4/fs",
-  "moonbitlang/async@0.22.4/process",
-  "moonbitlang/async@0.22.4/stdio",
   "moonbitlang/core/argparse",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
-  "moonbitlang/x@0.5.1/path",
-  "moonbitlang/x@0.5.1/sys",
-  "moonbitlang/x@0.5.1/time",
+  "moonbitlang/x@0.5.9/path",
+  "moonbitlang/x@0.5.9/time",
+}
+----
+
+///|
+#derive(FromJson)
+struct Commit {
+  sha : String
 }
 
 ///|
-struct Commit {
-  sha : String
-} derive(FromJson)
-
-///|
+#derive(FromJson)
 struct Selection {
   date : String
   start : String
   end : String
   snapshot : String
   commits : Array[Commit]
-} derive(FromJson)
+}
 
 ///|
+#derive(FromJson, ToJson)
 struct Package {
   name : String
   oldFiles : Int32
   newFiles : Int32
   differences : Int32
   advisory : Int32
-} derive(FromJson, ToJson)
+}
 
 ///|
+#derive(FromJson)
 struct Comparison {
   status : String
   packages : Array[Package]
   differences : Array[Json]
-} derive(FromJson)
+}
 
 ///|
+#derive(ToJson)
 struct CommitResult {
   sha : String
   mut status : String
@@ -51,7 +56,7 @@ struct CommitResult {
   mut differences : Array[Json]
   mut error : String?
   mut seconds : Int32
-} derive(ToJson)
+}
 
 ///|
 fn pending(sha : String) -> CommitResult {
@@ -91,16 +96,25 @@ async fn text(
   cwd? : StringView,
   extra_env? : Map[String, String],
 ) -> String {
-  let (code, output, error) = @async.with_timeout(60000, () => {
-    @process.collect_output(program, args, cwd?, extra_env?)
+  let result = @async.with_timeout(60000, () => {
+    @process.run(
+      program,
+      args,
+      cwd?,
+      extra_env?,
+      stdout=Collect,
+      stderr=Collect,
+    )
   })
-  guard code == 0 else { fail("\{program}: exit \{code}: \{error.text()}") }
-  output.text().trim().to_owned()
+  guard result.exit_code == 0 else {
+    fail("\{program}: exit \{result.exit_code}: \{result.stderr_text()}")
+  }
+  result.stdout_text().trim().to_owned()
 }
 
 ///|
 async fn write_json(file : String, value : Json) -> Unit {
-  @fs.write_file(
+  @fs.write_text(
     file,
     value.stringify(indent=2) + "\n",
     create_mode=CreateOrTruncate,
@@ -109,7 +123,7 @@ async fn write_json(file : String, value : Json) -> Unit {
 
 ///|
 async fn read_json(file : String) -> Json {
-  @json.parse(@fs.read_file(file).text())
+  @json.parse(@fs.read_text(file))
 }
 
 ///|
@@ -167,16 +181,11 @@ async fn command(
   log : String,
   timeout~ : Int32 = 300000,
 ) -> Unit {
-  @fs.write_file(
+  @fs.write_text(
     log,
     "$ " + Json([program, ..args]).stringify() + "\n",
     create_mode=OpenOrCreate,
     append=true,
-  )
-  let output = @process.redirect_to_file(
-    log,
-    append=true,
-    create_mode=OpenExisting,
   )
   // async/process cancels only its direct child. Bash monitor mode gives the
   // command its own process group; the EXIT trap also reaps compiler/test children.
@@ -187,17 +196,17 @@ async fn command(
     #|"$@" &
     #|child=$!
     #|wait "$child"
-  let code = @async.with_timeout(timeout, () => {
+  let result = @async.with_timeout(timeout, () => {
     @process.run(
       "bash",
       ["-c", wrapper, "coverage-command", program, ..args],
       cwd~,
-      stdout=output,
-      stderr=output,
+      stdout=AppendFile(log),
+      stderr=DuplicateStdout,
       cancel_handler=@process.graceful_cancel(timeout=1000),
     )
   })
-  guard code == 0 else { fail("\{log}: exit \{code}") }
+  guard result.exit_code == 0 else { fail("\{log}: exit \{result.exit_code}") }
 }
 
 ///|
@@ -216,10 +225,10 @@ async fn save_inputs(root : String, output : String) -> Unit {
           .relative(base=Path(root))
           .to_string()
         let destination = "\{output}/inputs/\{relative}"
-        @fs.mkdir(destination, recursive=true, allow_exist=true)
-        @fs.write_file(
+        @fs.mkdir(destination, recursive=true, allow_existing=true)
+        @fs.write_binary(
           "\{destination}/\{name}",
-          @fs.read_file("\{directory}/\{name}"),
+          @fs.read_binary("\{directory}/\{name}"),
           create_mode=CreateNew,
         )
       }
@@ -298,7 +307,7 @@ async fn save_results(
   results : Array[CommitResult],
 ) -> Unit {
   write_json("\{output}/results.json", Json(results))
-  @fs.write_file(
+  @fs.write_text(
     "\{output}/summary.md",
     summary(selection, target, results),
     create_mode=CreateOrTruncate,
@@ -399,7 +408,7 @@ async fn run_commit(
       save_inputs(checkout, directory)
     }
     // Only remove this invocation's disposable clone, after preserving evidence.
-    @fs.rmdir(temporary, recursive=true)
+    @fs.remove(temporary, recursive=true)
   } catch {
     error => {
       result.status = "error"
@@ -509,13 +518,13 @@ async fn main {
         let raw = select_commits(core, value("date"))
         let selected : Selection = @json.from_json(raw)
         write_json("\{output}/selection.json", raw)
-        @fs.write_file(
+        @fs.write_text(
           "\{output}/summary.md",
           summary(selected, target, selected.commits.map(c => pending(c.sha))),
           create_mode=CreateNew,
         )
         if @env.get_env_var("GITHUB_OUTPUT") is Some(path) {
-          @fs.write_file(
+          @fs.write_text(
             path,
             "count=\{selected.commits.length()}\ndate=\{selected.date}\n",
             append=true,
@@ -527,7 +536,7 @@ async fn main {
         )
       }
       "run" =>
-        @sys.exit(
+        @env.exit(
           run_comparisons(
             core,
             output,
@@ -541,8 +550,8 @@ async fn main {
     }
   } catch {
     error => {
-      @stdio.stderr.write("\{error}\n")
-      @sys.exit(1)
+      @stdio.stderr.text.write("\{error}\n")
+      @env.exit(1)
     }
   }
 }
@@ -551,8 +560,8 @@ async fn main {
 async fn history() -> (String, Array[String]) {
   let root = @fs.tmpdir(prefix="coverage-history-")
   @fs.mkdir("\{root}/builtin")
-  @fs.write_file("\{root}/builtin/moon.pkg", "", create_mode=CreateNew)
-  @fs.write_file("\{root}/builtin/value.mbt", "hello\n", create_mode=CreateNew)
+  @fs.write_text("\{root}/builtin/moon.pkg", "", create_mode=CreateNew)
+  @fs.write_text("\{root}/builtin/value.mbt", "hello\n", create_mode=CreateNew)
   ignore(text("git", ["init", "-q"], cwd=root))
   let commits : Array[String] = []
   // The middle ancestor is backdated, and the last commit is the next midnight.
@@ -560,7 +569,7 @@ async fn history() -> (String, Array[String]) {
     i, date in [
       "2026-09-07T16:00:00Z", "2026-09-07T15:59:59Z", "2026-09-08T15:59:59Z", "2026-09-08T16:00:00Z",
     ] {
-    @fs.write_file(
+    @fs.write_text(
       "\{root}/revision",
       i.to_string(),
       create_mode=CreateOrTruncate,
@@ -595,7 +604,7 @@ async fn history() -> (String, Array[String]) {
 ///|
 async test "Shanghai date selection includes all in-window ancestors and excludes the next midnight" {
   let (root, commits) = history()
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let (date, start) = date_window("", now=1788883260000UL)
   assert_eq(date.to_string(), "2026-09-08")
   assert_eq(start, 1788796800L)
@@ -614,7 +623,7 @@ async test "Shanghai date selection includes all in-window ancestors and exclude
 ///|
 async test "command timeout cleans up descendants instead of leaving a background test" {
   let root = @fs.tmpdir(prefix="coverage-timeout-")
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let marker = "\{root}/survived"
   try
     command(
@@ -631,7 +640,7 @@ async test "command timeout cleans up descendants instead of leaving a backgroun
   }
   @async.sleep(700)
   assert_false(@fs.exists(marker))
-  assert_true(@fs.read_file("\{root}/command.log").text().has_prefix("$ ["))
+  assert_true(@fs.read_text("\{root}/command.log").has_prefix("$ ["))
 }
 
 ///|
@@ -639,7 +648,7 @@ async test "failed old reporter still runs the new reporter, preserves inputs, a
   let comparator = @fs.realpath("compare-coveralls.mbtx")
   let real_moon = text("sh", ["-c", "command -v moon"])
   let (root, commits) = history()
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let output = "\{root}/results"
   let bin = "\{root}/bin"
   @fs.mkdir(output)
@@ -666,9 +675,9 @@ async test "failed old reporter still runs the new reporter, preserves inputs, a
     #|done
     #|sha=$(git rev-parse HEAD)
     #|printf '{"git":{"head":{"id":"%s"}},"source_files":[{"name":"builtin/value.mbt","source_digest":"b1946ac92492d2347c6235b4d2611184","coverage":[null,1]}]}' "$sha" > "$output"
-  @fs.write_file("\{bin}/moon", moon, create_mode=CreateNew, permission=0o755)
+  @fs.write_text("\{bin}/moon", moon, create_mode=CreateNew, permission=0o755)
   for name in ["old", "moonrun"] {
-    @fs.write_file(
+    @fs.write_text(
       "\{bin}/\{name}",
       reporter,
       create_mode=CreateNew,
@@ -700,9 +709,9 @@ async test "failed old reporter still runs the new reporter, preserves inputs, a
     fail("Failed to continue after a reporter failure")
   }
   assert_eq(
-    @fs.read_file(
+    @fs.read_text(
       "\{output}/\{commits[0]}/inputs/_build/moonbit_coverage_1.txt",
-    ).text(),
+    ),
     "same input",
   )
   assert_true(

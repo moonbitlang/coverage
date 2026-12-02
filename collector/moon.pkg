@@ -1,15 +1,17 @@
 import {
   "moonbitlang/moon_cove/common",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/async/os_error",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/int",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
-  "moonbitlang/async/fs",
   "moonbitlang/x/path",
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/encoding/base64",
 } for "wbtest"
 

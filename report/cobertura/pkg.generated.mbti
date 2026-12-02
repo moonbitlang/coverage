@@ -2,12 +2,12 @@
 package "moonbitlang/moon_cove/report/cobertura"
 
 import {
-  "moonbitlang/async/io",
+  "moonbitlang/core/async/io",
   "moonbitlang/moon_cove/common",
 }
 
 // Values
-pub async fn[W : @io.Writer] output(writer~ : W, coverage~ : Map[String, @common.InstrumentedFile], source_paths~ : ArrayView[String], ignore_missing_files~ : Bool) -> Unit
+pub async fn[W : @io.BinaryWriter] output(writer~ : W, coverage~ : Map[String, @common.InstrumentedFile], source_paths~ : ArrayView[String], ignore_missing_files~ : Bool) -> Unit
 
 // Errors
 

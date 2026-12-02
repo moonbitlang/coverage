@@ -57,10 +57,7 @@ fn non_blank(value : String) -> String? {
 
 ///|
 fn env_value(env : Map[String, String], name : String) -> String? {
-  match env.get(name) {
-    Some(value) => non_blank(value)
-    None => None
-  }
+  env.get(name).bind(non_blank)
 }
 
 ///|
@@ -108,36 +105,26 @@ fn CI::coveralls_requires_token(self : CI) -> Bool {
 
 ///|
 fn github_pull_request(env : Map[String, String]) -> String? {
-  match env_value(env, "PULL_REQUEST_NUMBER") {
-    Some(value) => Some(value)
-    None =>
-      match env_value(env, "GITHUB_REF") {
-        Some(value) =>
-          match value.split("/").to_array() {
-            ["refs", "pull", number, ..] => Some(number.to_owned())
-            _ => None
-          }
-        None => None
-      }
+  if env_value(env, "PULL_REQUEST_NUMBER") is Some(number) {
+    Some(number)
+  } else if env_value(env, "GITHUB_REF") is Some(value) &&
+    value.split("/").to_array() is ["refs", "pull", number, ..] {
+    Some(number.to_owned())
+  } else {
+    None
   }
 }
 
 ///|
 fn circle_pull_request(env : Map[String, String]) -> String? {
-  match env_value(env, "CIRCLE_PR_NUMBER") {
-    Some(value) => Some(value)
-    None =>
-      match env_value(env, "CIRCLE_PULL_REQUEST") {
-        Some(value) => {
-          let trimmed = value.trim(chars="/")
-          if trimmed.is_empty() {
-            None
-          } else {
-            trimmed.split("/").to_array().last().map(part => part.to_owned())
-          }
-        }
-        None => None
-      }
+  if env_value(env, "CIRCLE_PR_NUMBER") is Some(number) {
+    Some(number)
+  } else {
+    env_value(env, "CIRCLE_PULL_REQUEST").bind(value => {
+      let trimmed = value.trim(chars="/")
+      guard !trimmed.is_empty() else { None }
+      trimmed.split("/").to_array().last().map(part => part.to_owned())
+    })
   }
 }
 
@@ -157,10 +144,7 @@ fn CI::pull_request(self : CI, env : Map[String, String]) -> String? {
 
 ///|
 fn prefer(explicit : String, inferred : String?) -> String {
-  match non_blank(explicit) {
-    Some(value) => value
-    None => inferred.unwrap_or("")
-  }
+  non_blank(explicit).unwrap_or(inferred.unwrap_or(""))
 }
 
 ///|
@@ -228,10 +212,9 @@ fn upload_plan(
         args: [
           "upload-process", "--disable-search", "--fail-on-error", "-f", report_file,
         ],
-        extra_env: match non_blank(codecov_token) {
-          Some(token) => { "CODECOV_TOKEN": token }
-          None => {}
-        },
+        extra_env: non_blank(codecov_token).map_or({}, token => {
+          "CODECOV_TOKEN": token,
+        }),
       }
   }
 }

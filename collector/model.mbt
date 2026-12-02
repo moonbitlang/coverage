@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 #warnings("-unused_field")
 priv struct SourceRange {
   package_name : String
@@ -7,21 +8,23 @@ priv struct SourceRange {
   start_column : Int32
   end_line : Int32
   end_column : Int32
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv struct TracePoint {
   ranges : Array[SourceRange]
   parent : Int32?
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 priv struct TraceFile {
   filename : String
   file_id : String
   package_name : String
   points : Array[TracePoint]
-} derive(Eq)
+}
 
 ///|
 priv struct RuntimeHits {

@@ -10,30 +10,28 @@ async fn render_report(
   parallel~ : Bool,
   ignore_missing_files~ : Bool = false,
 ) -> Json {
-  @async.with_task_group(group => {
-    let root = @fs.tmpdir(prefix="moon-cov-coveralls-")
-    group.add_defer(() => @fs.rmdir(root, recursive=true))
-    for source_filename in source_filenames {
-      let source_file = @path.Path(root).join(Path(source_filename)).to_string()
-      @fs.write_file(source_file, b"abc", create_mode=CreateOrTruncate)
-    }
-    let reader = @io.MemoryReader() <| writer => {
-      @coveralls.output(
-        writer~,
-        service_name~,
-        service_number~,
-        service_job_id~,
-        service_pull_request~,
-        repo_token~,
-        parallel~,
-        coverage~,
-        source_paths=[root],
-        ignore_missing_files~,
-      )
-    }
-    defer reader.close()
-    @json.parse(reader.read_all().text())
-  })
+  let root = @fs.tmpdir(prefix="moon-cov-coveralls-")
+  defer @fs.remove(root, recursive=true)
+  for source_filename in source_filenames {
+    let source_file = @path.Path(root).join(Path(source_filename)).to_string()
+    @fs.write_binary(source_file, b"abc", create_mode=CreateOrTruncate)
+  }
+  let reader = @io.MemoryReader() <| writer => {
+    @coveralls.output(
+      writer~,
+      service_name~,
+      service_number~,
+      service_job_id~,
+      service_pull_request~,
+      repo_token~,
+      parallel~,
+      coverage~,
+      source_paths=[root],
+      ignore_missing_files~,
+    )
+  }
+  defer reader.close()
+  @json.parse(@io.Utf8Reader(reader).read_all())
 }
 
 ///|

@@ -1,10 +1,11 @@
 ///|
 /// Color preference for generated coverage pages.
+#derive(Debug, Eq)
 pub(all) enum Theme {
   Auto
   Light
   Dark
-} derive(Debug, Eq)
+}
 
 ///|
 fn percentage(visited : Int32, total : Int32) -> String {
@@ -90,7 +91,7 @@ fn write_hex_byte(output : @buffer.Buffer, byte : Byte) -> Unit {
 
 ///|
 fn report_href(report_path : String) -> String {
-  let output = @buffer.Buffer(size_hint=report_path.length())
+  let output = @buffer.Buffer(capacity=report_path.length())
   for byte in @utf8.encode(report_path) {
     let value = byte.to_int()
     let is_unreserved = (value >= b'a'.to_int() && value <= b'z'.to_int()) ||

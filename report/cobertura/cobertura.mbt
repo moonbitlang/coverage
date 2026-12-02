@@ -138,7 +138,7 @@ async fn build_report(
         filename=file.filename,
       )
       is Some(source_file) {
-      let source = @fs.read_file(source_file).binary()
+      let source = @fs.read_binary(source_file)
       let line_counts = @report.line_counts(
         source,
         points=file.points,
@@ -166,13 +166,13 @@ async fn build_report(
 }
 
 ///|
-/// Write a Cobertura-compatible XML report from prepared coverage.
-pub async fn[W : @io.Writer] output(
+/// Write a UTF-8 Cobertura XML report from prepared coverage.
+pub async fn[W : @io.BinaryWriter] output(
   writer~ : W,
   coverage~ : @common.Coverage,
   source_paths~ : ArrayView[String],
   ignore_missing_files~ : Bool,
 ) -> Unit {
   let report = build_report(coverage, source_paths, ignore_missing_files)
-  writer.write(render(report))
+  @io.Utf8Writer(writer).write(render(report))
 }

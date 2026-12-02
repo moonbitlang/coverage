@@ -2,7 +2,7 @@
 async test "prepare discovers and filters compiler artifacts" {
   @async.with_task_group(group => {
     let root = @fs.tmpdir(prefix="moon-cove-prepare-")
-    group.add_defer(() => @fs.rmdir(root, recursive=true))
+    group.add_defer(() => @fs.remove(root, recursive=true))
     let path : (String) -> String = name => {
       @path.Path(root).join(Path(name)).to_string()
     }
@@ -16,12 +16,8 @@ async test "prepare discovers and filters compiler artifacts" {
       #|  }
       #|}
       #|
-    @fs.write_file(
-      path("cov.mbt"),
-      @utf8.encode(source),
-      create_mode=CreateOrTruncate,
-    )
-    @fs.write_file(
+    @fs.write_text(path("cov.mbt"), source, create_mode=CreateOrTruncate)
+    @fs.write_binary(
       path("cov.trace.source"),
       @base64.decode(compiler_v4_fixture),
       create_mode=CreateOrTruncate,
@@ -31,9 +27,9 @@ async test "prepare discovers and filters compiler artifacts" {
       #|{ "fixture/cov$cov": [1, 1, 0] }
       #|----- END MOONBIT COVERAGE -----
       #|
-    @fs.write_file(
+    @fs.write_text(
       path("moonbit_coverage_1.txt"),
-      @utf8.encode(log),
+      log,
       create_mode=CreateOrTruncate,
     )
     let coverage = prepare({
@@ -55,7 +51,7 @@ async test "prepare discovers and filters compiler artifacts" {
 async test "source resolution prefers a valid path, then its longest suffix" {
   @async.with_task_group(group => {
     let root = @fs.tmpdir(prefix="moon-cove-source-")
-    group.add_defer(() => @fs.rmdir(root, recursive=true))
+    group.add_defer(() => @fs.remove(root, recursive=true))
     let checkout = @path.Path(root).join(Path("checkout"))
     let original = @path.Path(root).join(Path("original/pkg/main.mbt"))
     let nested = checkout.join(Path("pkg/main.mbt"))
@@ -63,7 +59,7 @@ async test "source resolution prefers a valid path, then its longest suffix" {
     @fs.mkdir(original.dirname().to_string(), recursive=true)
     @fs.mkdir(nested.dirname().to_string(), recursive=true)
     for path in [original, nested, shadow] {
-      @fs.write_file(path.to_string(), b"", create_mode=CreateOrTruncate)
+      @fs.write_binary(path.to_string(), b"", create_mode=CreateOrTruncate)
     }
     assert_eq(
       resolve_source(original.to_string(), [checkout.to_string()]),

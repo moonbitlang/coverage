@@ -1,9 +1,10 @@
 ///|
+#derive(Debug)
 priv suberror ReportCliError {
   MissingArgument(String)
   UnknownFormat(String)
   UnknownSendTarget(String)
-} derive(Debug)
+}
 
 ///|
 priv enum OutputFormat {
@@ -158,9 +159,9 @@ fn default_output(format : OutputFormat) -> String? {
 }
 
 ///|
-async fn write_output(path : String, data : &@io.Data) -> Unit {
+async fn write_output(path : String, data : BytesView) -> Unit {
   @report.mkdirs(@path.Path(path).dirname().to_string())
-  @fs.write_file(path, data, create_mode=CreateOrTruncate)
+  @fs.write_binary(path, data, create_mode=CreateOrTruncate)
 }
 
 ///|
@@ -168,9 +169,10 @@ fn output_path(
   matches : @argparse.Matches,
   format : OutputFormat,
 ) -> String raise ReportCliError {
-  match cli_optional(matches, "output") {
-    Some(path) => path
-    None => default_output(format).unwrap_or_error(MissingArgument("output"))
+  if cli_optional(matches, "output") is Some(path) {
+    path
+  } else {
+    default_output(format).unwrap_or_error(MissingArgument("output"))
   }
 }
 
@@ -199,7 +201,7 @@ async fn run_compiler_report(
   })
   let coverage = prepared.to_bisect()
   if cli_flag(matches, "verbose") {
-    @stdio.stderr.write("Collected \{coverage.length()} source file(s)\n")
+    @stdio.stderr.text.write("Collected \{coverage.length()} source file(s)\n")
   }
   match format {
     Bisect =>
@@ -222,7 +224,7 @@ async fn run_compiler_report(
         ),
       )
     SimplifiedCaret =>
-      @stdio.stdout.write(
+      @stdio.stdout.text.write(
         @caret.render(
           coverage~,
           style=Simplified,
@@ -235,7 +237,7 @@ async fn run_compiler_report(
         ),
       )
     Caret =>
-      @stdio.stdout.write(
+      @stdio.stdout.text.write(
         @caret.render(
           coverage~,
           style=Detailed,
@@ -265,9 +267,9 @@ async fn run_compiler_report(
       write_output(output_path(matches, format), reader.read_all())
     }
     Summary =>
-      @stdio.stdout.write(@summary.render(coverage, include_full=false))
+      @stdio.stdout.text.write(@summary.render(coverage, include_full=false))
     FullSummary =>
-      @stdio.stdout.write(@summary.render(coverage, include_full=true))
-    SortedSummary => @stdio.stdout.write(prepared.sorted_summary())
+      @stdio.stdout.text.write(@summary.render(coverage, include_full=true))
+    SortedSummary => @stdio.stdout.text.write(prepared.sorted_summary())
   }
 }

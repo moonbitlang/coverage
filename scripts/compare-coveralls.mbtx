@@ -1,15 +1,15 @@
-///|
+----
 import {
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/async@0.22.4/fs",
-  "moonbitlang/async@0.22.4/process",
-  "moonbitlang/async@0.22.4/stdio",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
-  "moonbitlang/x@0.5.1/path",
-  "moonbitlang/x@0.5.1/sys",
+  "moonbitlang/x@0.5.9/path",
 }
+----
 
 ///|
 struct Source {
@@ -19,13 +19,14 @@ struct Source {
 }
 
 ///|
+#derive(ToJson)
 struct Package {
   name : String
   mut oldFiles : Int32
   mut newFiles : Int32
   mut differences : Int32
   mut advisory : Int32
-} derive(ToJson)
+}
 
 ///|
 fn without(value : Json, field : String) -> Json raise {
@@ -75,11 +76,16 @@ async fn package_of(root : String, name : String) -> String {
 
 ///|
 async fn md5(file : String) -> String {
-  let (code, output, error) = @async.with_timeout(30000, () => {
-    @process.collect_output("openssl", ["dgst", "-md5", "-r", file])
+  let result = @async.with_timeout(30000, () => {
+    @process.run(
+      "openssl",
+      ["dgst", "-md5", "-r", file],
+      stdout=Collect,
+      stderr=Collect,
+    )
   })
-  guard code == 0 else { fail("openssl: \{error.text()}") }
-  guard output.text().split_once(" ") is Some((digest, _)) &&
+  guard result.exit_code == 0 else { fail("openssl: \{result.stderr_text()}") }
+  guard result.stdout_text().split_once(" ") is Some((digest, _)) &&
     digest.length() == 32 else {
     fail("Invalid OpenSSL digest output")
   }
@@ -289,20 +295,20 @@ async fn main {
       fail("Usage: compare-coveralls.mbtx ROOT OLD.json NEW.json SHA DIFF.json")
     }
     let result = compare(
-      @json.parse(@fs.read_file(old).text()),
-      @json.parse(@fs.read_file(new).text()),
+      @json.parse(@fs.read_text(old)),
+      @json.parse(@fs.read_text(new)),
       root,
       sha,
     )
-    @fs.write_file(
+    @fs.write_text(
       output,
       result.stringify(indent=2) + "\n",
       create_mode=CreateNew,
     )
   } catch {
     error => {
-      @stdio.stderr.write("\{error}\n")
-      @sys.exit(1)
+      @stdio.stderr.text.write("\{error}\n")
+      @env.exit(1)
     }
   }
 }
@@ -333,8 +339,8 @@ async fn fixture() -> String {
   let root = @fs.tmpdir(prefix="coveralls-test-")
   for pkg in ["builtin", "coverage", "coverage_extra"] {
     @fs.mkdir("\{root}/\{pkg}")
-    @fs.write_file("\{root}/\{pkg}/moon.pkg", "", create_mode=CreateNew)
-    @fs.write_file("\{root}/\{pkg}/value.mbt", "hello\n", create_mode=CreateNew)
+    @fs.write_text("\{root}/\{pkg}/moon.pkg", "", create_mode=CreateNew)
+    @fs.write_text("\{root}/\{pkg}/value.mbt", "hello\n", create_mode=CreateNew)
   }
   @fs.rename("\{root}/coverage/value.mbt", "\{root}/coverage/coverage.mbt")
   @fs.realpath(root)
@@ -355,7 +361,7 @@ async fn[T] expect_error(action : async () -> T, contains? : String) -> Unit {
 ///|
 async test "comparison preserves line semantics, missing files, metadata, and the exact advisory boundary" {
   let root = fixture()
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let builtin = source("builtin/value.mbt", [null, 0, 5])
   let coverage = source("coverage/coverage.mbt", [null, 0, 5])
   let extra = source("coverage_extra/value.mbt", [null, 0, 5])
@@ -386,7 +392,7 @@ async test "comparison preserves line semantics, missing files, metadata, and th
         "new": "absent",
         "advisory": true,
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -439,7 +445,7 @@ async test "comparison preserves line semantics, missing files, metadata, and th
 ///|
 async test "only old self-coverage duplicates are advisory; invalid evidence always fails" {
   let root = fixture()
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let builtin = source("builtin/value.mbt", [null, 0, 5])
   let coverage = source("coverage/coverage.mbt", [null, 0, 5])
   let good = report([builtin, coverage])
@@ -487,7 +493,7 @@ async test "only old self-coverage duplicates are advisory; invalid evidence alw
 ///|
 async test "large counters remain exact and invalid integers are rejected" {
   let root = fixture()
-  defer @fs.rmdir(root, recursive=true)
+  defer @fs.remove(root, recursive=true)
   let a = @json.parse("9007199254740992")
   let b = @json.parse("9007199254740993")
   assert_eq(count(b), Some(9007199254740993L))

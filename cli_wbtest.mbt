@@ -56,11 +56,11 @@ test "final command exposes all compiler report formats" {
 async test "CLI writes compiler coverage as Bisect" {
   @async.with_task_group(group => {
     let root = @fs.tmpdir(prefix="moon-cove-cli-")
-    group.add_defer(() => @fs.rmdir(root, recursive=true))
+    group.add_defer(() => @fs.remove(root, recursive=true))
     let path : (String) -> String = name => {
       @path.Path(root).join(Path(name)).to_string()
     }
-    @fs.write_file(
+    @fs.write_binary(
       path("cov.trace.source"),
       @base64.decode(cli_v4_fixture),
       create_mode=CreateOrTruncate,
@@ -75,21 +75,13 @@ async test "CLI writes compiler coverage as Bisect" {
       #|  }
       #|}
       #|
-    @fs.write_file(
-      path("cov.mbt"),
-      @utf8.encode(source),
-      create_mode=CreateOrTruncate,
-    )
+    @fs.write_text(path("cov.mbt"), source, create_mode=CreateOrTruncate)
     let log =
       #|----- BEGIN MOONBIT COVERAGE -----
       #|{ "fixture/cov$cov": [1, 1, 0] }
       #|----- END MOONBIT COVERAGE -----
       #|
-    @fs.write_file(
-      path("run.log"),
-      @utf8.encode(log),
-      create_mode=CreateOrTruncate,
-    )
+    @fs.write_text(path("run.log"), log, create_mode=CreateOrTruncate)
     let output = path("result.coverage")
     let matches = compiler_command().parse(
       argv=[
@@ -105,7 +97,7 @@ async test "CLI writes compiler coverage as Bisect" {
     )
     run_compiler_report(matches, current_directory=root)
     assert_eq(
-      @fs.read_file(output).text(),
+      @fs.read_text(output),
       "BISECT-COVERAGE-4 1 7 cov.mbt 3 44 59 85 3 1 1 0",
     )
     // Moon coverage analyze prepends its default format to user arguments.
@@ -130,7 +122,7 @@ async test "CLI writes compiler coverage as Bisect" {
       let matches = compiler_command().parse(argv~, env={})
       run_compiler_report(matches, current_directory=root)
       assert_eq(
-        @fs.read_file(output).text(),
+        @fs.read_text(output),
         "BISECT-COVERAGE-4 1 7 cov.mbt 3 44 59 85 3 1 1 0",
       )
     }

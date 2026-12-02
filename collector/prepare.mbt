@@ -1,4 +1,5 @@
 ///|
+#derive(Debug)
 priv suberror PrepareError {
   NoTraceSources
   NoRuntimeLogs
@@ -10,7 +11,7 @@ priv suberror PrepareError {
   CountMismatch(String, Int32, Int32)
   InvalidParent(String, Int32, Int32)
   InvalidRange(String)
-} derive(Debug)
+}
 
 ///|
 impl Show for PrepareError with fn output(self, logger) {
@@ -219,8 +220,10 @@ async fn prepare_rich(request : PrepareRequest) -> PreparedCoverage {
   guard !runtime_logs.is_empty() else { raise NoRuntimeLogs }
   let traces = []
   for path in trace_sources {
-    let decoded = decode_trace_source(@fs.read_file(path).binary()) catch {
-      error => raise InvalidTraceSource(path, "\{error}")
+    let decoded = decode_trace_source(@fs.read_binary(path)) catch {
+      MarshalError::_ | @os_error.OsError(_) | @io.ReaderError::_ as error =>
+        raise InvalidTraceSource(path, "\{error}")
+      error => raise error
     }
     traces.append(decoded)
   }
@@ -235,8 +238,10 @@ async fn prepare_rich(request : PrepareRequest) -> PreparedCoverage {
   guard !traces.is_empty() else { raise NoTraceSources }
   let runtime = []
   for path in runtime_logs {
-    let decoded = parse_runtime_log(@fs.read_file(path).text()) catch {
-      error => raise InvalidRuntimeLog(path, "\{error}")
+    let decoded = parse_runtime_log(@fs.read_text(path)) catch {
+      RuntimeLogError::_ | @os_error.OsError(_) | @io.ReaderError::_ as error =>
+        raise InvalidRuntimeLog(path, "\{error}")
+      error => raise error
     }
     runtime.append(decoded)
   }
@@ -247,7 +252,7 @@ async fn prepare_rich(request : PrepareRequest) -> PreparedCoverage {
   for trace in traces {
     let source_path = resolve_source(trace.filename, request.source_paths)
     let shown = display_path(source_path, base, request.absolute_paths)
-    sources[shown] = @fs.read_file(source_path).binary()
+    sources[shown] = @fs.read_binary(source_path)
     normalized.push({ ..trace, filename: shown, })
   }
   prepare_data(normalized, runtime, sources)

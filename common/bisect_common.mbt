@@ -1,10 +1,11 @@
 ///|
 /// Data gathered for a single source file.
+#derive(Debug, Eq)
 pub(all) struct InstrumentedFile {
   filename : String
   points : Array[Int64]
   counts : Array[Int64]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Coverage statistics indexed by source filename.
@@ -17,7 +18,7 @@ pub let coverage_file_identifier : String = "BISECT-COVERAGE-4"
 ///|
 fn write_int(buffer : @buffer.Buffer, value : Int64) -> Unit {
   buffer.write_byte(b' ')
-  buffer.write_bytes(@utf8.encode(value.to_string()))
+  buffer.write_bytesview(@utf8.encode(value.to_string()))
 }
 
 ///|
@@ -25,7 +26,7 @@ fn write_string(buffer : @buffer.Buffer, value : String) -> Unit {
   let bytes = @utf8.encode(value)
   write_int(buffer, bytes.length().to_int64())
   buffer.write_byte(b' ')
-  buffer.write_bytes(bytes)
+  buffer.write_bytesview(bytes)
 }
 
 ///|
@@ -51,8 +52,8 @@ fn write_instrumented_file(
 ///|
 /// Serialize coverage data in Bisect's version 4 coverage format.
 pub fn write_coverage(coverage : Coverage) -> Bytes {
-  let buffer = @buffer.Buffer(size_hint=4096)
-  buffer.write_bytes(@utf8.encode(coverage_file_identifier))
+  let buffer = @buffer.Buffer(capacity=4096)
+  buffer.write_bytesview(@utf8.encode(coverage_file_identifier))
   write_int(buffer, coverage.length().to_int64())
   coverage.values().each(file => write_instrumented_file(buffer, file))
   buffer.to_bytes()

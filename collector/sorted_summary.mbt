@@ -199,13 +199,11 @@ pub fn PreparedCoverage::sorted_summary(
   let selected = []
   for file_id, file in self.files {
     for point_index, point in file.points {
-      let informative = match point.parent {
-        None => true
-        Some(parent) =>
-          file.points
-          .get(parent)
-          .map_or(false, parent_point => point.hits > parent_point.hits)
-      }
+      let informative = point.parent.map_or(true, parent => {
+        file.points
+        .get(parent)
+        .map_or(false, parent_point => point.hits > parent_point.hits)
+      })
       if informative && !point.ranges.is_empty() {
         selected.push({
           file_id,
@@ -249,14 +247,9 @@ pub fn PreparedCoverage::sorted_summary(
     output.write_string(
       "\{logical_source_path(range)}:\{range.start_line}:\{range.start_column + 1}: \{point.hits} hits\n",
     )
-    let starts = match starts_cache.get(selected_point.file_id) {
-      Some(starts) => starts
-      None => {
-        let starts = summary_line_starts(file.source)
-        starts_cache[selected_point.file_id] = starts
-        starts
-      }
-    }
+    let starts = starts_cache.get_or_init(selected_point.file_id, () => {
+      summary_line_starts(file.source)
+    })
     write_point_context(output, file, range, starts)
   }
   output.to_string()

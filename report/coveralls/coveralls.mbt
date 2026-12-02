@@ -65,6 +65,7 @@ impl ToJson for CoverallsSourceFile with fn to_json(self) {
 }
 
 ///|
+#derive(ToJson)
 priv struct CoverallsReport {
   service_name : String?
   service_number : String?
@@ -74,11 +75,11 @@ priv struct CoverallsReport {
   parallel : Bool?
   git : GitInfo?
   source_files : Array[CoverallsSourceFile]
-} derive(ToJson)
+}
 
 ///|
-/// Write a Coveralls-compatible JSON report from prepared coverage.
-pub async fn[W : @io.Writer] output(
+/// Write a UTF-8 Coveralls JSON report from prepared coverage.
+pub async fn[W : @io.BinaryWriter] output(
   writer~ : W,
   coverage~ : @common.Coverage,
   service_name~ : String,
@@ -101,7 +102,7 @@ pub async fn[W : @io.Writer] output(
         filename=file.filename,
       )
       is Some(resolved_file) {
-      let source = @fs.read_file(resolved_file).binary()
+      let source = @fs.read_binary(resolved_file)
       let source_digest = @crypto.bytes_to_hex_string(@crypto.md5(source))
       let coverage = @report.line_counts(
         source,
@@ -133,5 +134,7 @@ pub async fn[W : @io.Writer] output(
     git,
     source_files,
   }
-  writer.write(ToJson::to_json(report).stringify(indent=2) + "\n")
+  @io.Utf8Writer(writer).write(
+    ToJson::to_json(report).stringify(indent=2) + "\n",
+  )
 }

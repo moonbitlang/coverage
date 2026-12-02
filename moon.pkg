@@ -8,19 +8,16 @@ import {
   "moonbitlang/moon_cove/report/coveralls",
   "moonbitlang/moon_cove/report/summary",
   "moonbitlang/core/argparse",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/io",
-  "moonbitlang/async/stdio",
   "moonbitlang/x/path",
-  "moonbitlang/x/sys",
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/encoding/base64",
-  "moonbitlang/core/encoding/utf8",
 } for "wbtest"
 
 rule(

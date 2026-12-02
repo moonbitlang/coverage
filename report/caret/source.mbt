@@ -24,9 +24,8 @@ async fn resolve_source(
     is Some(path) else {
     return None
   }
-  let data = @fs.read_file(path)
-  let bytes = data.binary()
-  let text = data.text()
+  let bytes = @fs.read_binary(path)
+  let text = @utf8.decode(bytes)
   Some({ bytes, text, lines: source_lines(text), })
 }
 
@@ -48,7 +47,7 @@ fn caret_marker(line : String) -> String {
   while right >= left && source[right] == b' ' {
     right -= 1
   }
-  let marker = @buffer.Buffer(size_hint=source.length())
+  let marker = @buffer.Buffer(capacity=source.length())
   for index, _ in source {
     marker.write_byte(if left <= index && index <= right { b'^' } else { b' ' })
   }

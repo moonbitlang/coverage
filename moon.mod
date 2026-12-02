@@ -11,7 +11,7 @@
 
 name = "moonbitlang/moon_cove"
 
-version = "0.3.6"
+version = "0.3.7"
 
 readme = "README.md"
 
@@ -26,8 +26,7 @@ preferred_target = "native"
 description = "Coverage report generation from MoonBit compiler artifacts"
 
 import {
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/lexer@0.4.4",
-  "moonbitlang/parser@0.4.4",
-  "moonbitlang/x@0.5.1",
+  "moonbitlang/lexer@0.4.5",
+  "moonbitlang/parser@0.4.9",
+  "moonbitlang/x@0.5.9",
 }

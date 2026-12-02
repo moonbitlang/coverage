@@ -1,11 +1,12 @@
 ///|
+#derive(Debug)
 priv suberror MarshalError {
   Truncated
   InvalidHeader
   UnsupportedCode(Int32)
   InvalidSharedReference(Int32)
   InvalidShape(String)
-} derive(Debug)
+}
 
 ///|
 impl Show for MarshalError with fn output(self, logger) {
@@ -22,11 +23,12 @@ impl Show for MarshalError with fn output(self, logger) {
 }
 
 ///|
+#derive(Debug)
 priv enum MarshalValue {
   Int(Int64)
   String(String)
   Block(Int32, Array[MarshalValue])
-} derive(Debug)
+}
 
 ///|
 priv struct MarshalReader {

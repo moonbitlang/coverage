@@ -2,7 +2,7 @@
 async test "detailed caret follows the compiler golden output" {
   @async.with_task_group(group => {
     let root = @fs.tmpdir(prefix="moon-cove-caret-")
-    group.add_defer(() => @fs.rmdir(root, recursive=true))
+    group.add_defer(() => @fs.remove(root, recursive=true))
     let source_file = @path.Path(root).join(Path("simple.mbt")).to_string()
     let source =
       #|///|
@@ -19,7 +19,7 @@ async test "detailed caret follows the compiler golden output" {
       #|  }
       #|}
       #|
-    @fs.write_file(
+    @fs.write_binary(
       source_file,
       @utf8.encode(source),
       create_mode=CreateOrTruncate,
@@ -58,7 +58,7 @@ async test "detailed caret follows the compiler golden output" {
 async test "simplified caret groups uncovered lines by declaration" {
   @async.with_task_group(group => {
     let root = @fs.tmpdir(prefix="moon-cove-simp-caret-")
-    group.add_defer(() => @fs.rmdir(root, recursive=true))
+    group.add_defer(() => @fs.remove(root, recursive=true))
     let source =
       #|///|
       #|/// Make this
@@ -79,7 +79,7 @@ async test "simplified caret groups uncovered lines by declaration" {
       #|  println("Never")
       #|}
       #|
-    @fs.write_file(
+    @fs.write_binary(
       @path.Path(root).join(Path("simple.mbt")).to_string(),
       @utf8.encode(source),
       create_mode=CreateOrTruncate,
@@ -134,7 +134,7 @@ async test "simplified caret groups uncovered lines by declaration" {
       "All source files are fully covered\n",
     )
 
-    @fs.write_file(
+    @fs.write_binary(
       @path.Path(root).join(Path("broken.mbt")).to_string(),
       b"fn main(\n",
       create_mode=CreateOrTruncate,
@@ -159,7 +159,7 @@ async test "simplified caret groups uncovered lines by declaration" {
       _ => fail("expected parsing to fail")
     }
 
-    @fs.write_file(
+    @fs.write_binary(
       @path.Path(root).join(Path("outside.mbt")).to_string(),
       b"// uncovered\nfn main {}\n",
       create_mode=CreateOrTruncate,

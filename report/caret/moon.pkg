@@ -3,14 +3,14 @@ import {
   "moonbitlang/moon_cove/report",
   "moonbitlang/core/buffer",
   "moonbitlang/core/encoding/utf8",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async/fs",
   "moonbitlang/lexer",
   "moonbitlang/parser/handrolled_parser",
   "moonbitlang/parser/syntax",
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/x/path",
 } for "test"
 

@@ -55,7 +55,7 @@ async test "output safely encodes optional Git metadata" {
     )
   }
   defer reader.close()
-  json_inspect(@json.parse(reader.read_all().text()), content={
+  json_inspect(@json.parse(@io.Utf8Reader(reader).read_all()), content={
     "git": {
       "head": {
         "id": "deadbeef",

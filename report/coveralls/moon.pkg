@@ -1,17 +1,17 @@
 import {
   "moonbitlang/moon_cove/common",
   "moonbitlang/moon_cove/report",
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/io",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/async/process",
   "moonbitlang/x/crypto",
 }
 
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/io",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
   "moonbitlang/core/json",
   "moonbitlang/x/path",
 } for "test"

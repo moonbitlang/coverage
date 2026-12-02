@@ -40,7 +40,7 @@ fn source_line_content(
 ) -> Array[Html] raise {
   let _ = @utf8.decode(line)
   let content : Array[Html] = []
-  let plain = @buffer.Buffer(size_hint=line.length())
+  let plain = @buffer.Buffer(capacity=line.length())
   let mut point_index = 0
   let mut byte_offset = offset
   for byte_index = 0; byte_index < line.length(); {
@@ -64,7 +64,7 @@ fn source_line_content(
     } else if byte == b'\t' {
       plain.write_string_utf8(String::make(tab_size, ' '))
     } else {
-      plain.write_bytes(scalar)
+      plain.write_bytesview(scalar)
     }
     byte_offset += width.to_int64()
     continue byte_index + width
@@ -76,12 +76,13 @@ fn source_line_content(
 }
 
 ///|
+#derive(Eq)
 priv enum LineState {
   Neutral
   Covered
   Mixed
   Uncovered
-} derive(Eq)
+}
 
 ///|
 priv struct SourceLine {

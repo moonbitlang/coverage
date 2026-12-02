@@ -1,7 +1,7 @@
 ///|
 async fn exit_with_error(message : String) -> Unit {
-  @stdio.stderr.write("error: \{message}\n")
-  @sys.exit(1)
+  @stdio.stderr.text.write("error: \{message}\n")
+  @env.exit(1)
 }
 
 ///|

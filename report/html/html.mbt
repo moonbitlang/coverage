@@ -3,22 +3,22 @@ async fn write_assets(to_directory : String) -> Unit {
   let root = @path.Path(to_directory)
   let fonts = root.join(Path("fonts"))
   @report.mkdirs(fonts.to_string())
-  @fs.write_file(
+  @fs.write_text(
     root.join(Path("coverage.css")).to_string(),
     coverage_css,
     create_mode=CreateOrTruncate,
   )
-  @fs.write_file(
+  @fs.write_binary(
     fonts.join(Path("inria-sans-regular.woff2")).to_string(),
     inria_sans_regular,
     create_mode=CreateOrTruncate,
   )
-  @fs.write_file(
+  @fs.write_binary(
     fonts.join(Path("inria-sans-700.woff2")).to_string(),
     inria_sans_bold,
     create_mode=CreateOrTruncate,
   )
-  @fs.write_file(
+  @fs.write_text(
     fonts.join(Path("OFL-1.1.txt")).to_string(),
     inria_sans_license,
     create_mode=CreateOrTruncate,
@@ -48,7 +48,7 @@ pub async fn output(
         filename=file.filename,
       )
       is Some(source_file) {
-      let source = @fs.read_file(source_file).binary()
+      let source = @fs.read_binary(source_file)
       let report_path = safe_report_path(file.filename)
       let (page, stats) = render_source_page(
         title~,
@@ -60,7 +60,7 @@ pub async fn output(
       )
       let html_path = @path.Path(to_directory).join(Path(report_path + ".html"))
       @report.mkdirs(html_path.dirname().to_string())
-      @fs.write_file(html_path.to_string(), page, create_mode=CreateOrTruncate)
+      @fs.write_text(html_path.to_string(), page, create_mode=CreateOrTruncate)
       index_files.push(IndexFile::{
         filename: file.filename,
         report_path,
@@ -70,7 +70,7 @@ pub async fn output(
     }
   }
   let index = render_index_page(title~, theme~, files=index_files)
-  @fs.write_file(
+  @fs.write_text(
     @path.Path(to_directory).join(Path("index.html")).to_string(),
     index,
     create_mode=CreateOrTruncate,
