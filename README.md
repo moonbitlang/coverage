@@ -2,6 +2,9 @@
 
 MoonBit implementation of the MoonBit compiler coverage reporter.
 
+This repository has moved to [MoonHub](https://moonhub-dev.mooncakes.io/moonbitlang/coverage).
+Use MoonHub for development, issues, and merge requests.
+
 It reads compiler-generated `.trace.source` metadata together with
 `moonbit_coverage_*` runtime logs. The supported trace schema is
 `MOONCOVE00000004`.
