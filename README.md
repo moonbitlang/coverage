@@ -102,6 +102,8 @@ the upload attempt. Local `-f coveralls` output is retained normally.
 
 ## Development
 
+Run the following checks from the repository root.
+
 ```sh
 moon check --target all --warn-list +73
 moon test --target native
